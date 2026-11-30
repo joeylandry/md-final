@@ -5,15 +5,18 @@ document.addEventListener('DOMContentLoaded', function() {
     
     if (hamburger) {
         hamburger.addEventListener('click', function() {
-            hamburger.classList.toggle('active');
-            navMenu.classList.toggle('active');
+            const open = navMenu.classList.toggle('active');
+            hamburger.classList.toggle('active', open);
+            hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
     }
 
     // Close mobile menu when clicking on a link
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', () => {
+            if (!hamburger || !navMenu) return;
             hamburger.classList.remove('active');
+            hamburger.setAttribute('aria-expanded', 'false');
             navMenu.classList.remove('active');
         });
     });
@@ -160,9 +163,11 @@ document.addEventListener('DOMContentLoaded', function() {
         beloved_adult: belovedAdultImages
     };
 
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const galleries = document.querySelectorAll('[data-gallery-images], [data-gallery-folder]');
     galleries.forEach(gallery => {
-        const img = gallery.querySelector('img');
+        const baseImg = gallery.querySelector('img');
         let sources = [];
 
         if (gallery.dataset.galleryFolder && galleryImageSets[gallery.dataset.galleryFolder]) {
@@ -174,22 +179,123 @@ document.addEventListener('DOMContentLoaded', function() {
                 .filter(Boolean);
         }
 
-        if (!img || sources.length < 2) return;
+        if (!baseImg || sources.length < 1) return;
 
+        const alt = baseImg.alt;
+        const cssUrl = src => 'url("' + encodeURI(src).replace(/"/g, '%22') + '")';
+
+        // Build two stacked slides (blurred backdrop + full photo) and crossfade between them
+        const makeSlide = () => {
+            const slide = document.createElement('div');
+            slide.className = 'gallery-slide';
+            const bg = document.createElement('div');
+            bg.className = 'gallery-slide__bg';
+            const img = document.createElement('img');
+            img.alt = alt;
+            img.decoding = 'async';
+            slide.append(bg, img);
+            gallery.appendChild(slide);
+            return { slide, bg, img };
+        };
+
+        const slides = [makeSlide(), makeSlide()];
+        let current = 0;
         let index = 0;
 
-        // Ensure the first image uses the gallery list
-        img.src = sources[index];
+        const show = (slideObj, src, done) => {
+            const { slide, bg, img } = slideObj;
+            const onReady = () => {
+                img.classList.toggle('is-portrait', img.naturalHeight > img.naturalWidth * 1.15);
+                bg.style.backgroundImage = cssUrl(src);
+                slide.classList.add('is-active');
+                if (done) done();
+            };
+            img.onload = onReady;
+            img.onerror = () => { if (done) done(); };
+            img.src = src;
+            if (img.complete && img.naturalWidth) {
+                img.onload = null;
+                onReady();
+            }
+        };
+
+        show(slides[0], sources[0], () => baseImg.remove());
+
+        if (sources.length < 2) return;
+
+        // Preload helper
+        const preload = src => { const i = new Image(); i.src = src; };
+        preload(sources[1]);
 
         setInterval(() => {
-            img.style.opacity = '0.2';
-            setTimeout(() => {
-                index = (index + 1) % sources.length;
-                img.src = sources[index];
-                img.onload = () => {
-                    img.style.opacity = '1';
-                };
-            }, 200);
-        }, 5000);
+            index = (index + 1) % sources.length;
+            const next = slides[1 - current];
+            const prev = slides[current];
+            show(next, sources[index], () => {
+                prev.slide.classList.remove('is-active');
+            });
+            current = 1 - current;
+            preload(sources[(index + 1) % sources.length]);
+        }, prefersReducedMotion ? 8000 : 5000);
     });
+
+    // Highlight the current page in the navigation
+    const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    document.querySelectorAll('.nav-link').forEach(link => {
+        const target = (link.getAttribute('href') || '').toLowerCase();
+        if (target === currentPage) {
+            link.classList.add('active');
+            link.setAttribute('aria-current', 'page');
+        }
+    });
+
+    // Navbar style once the page is scrolled
+    const navbar = document.querySelector('.navbar');
+    const onScroll = () => {
+        if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Close mobile menu with Escape
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && navMenu && navMenu.classList.contains('active')) {
+            navMenu.classList.remove('active');
+            if (hamburger) {
+                hamburger.classList.remove('active');
+                hamburger.setAttribute('aria-expanded', 'false');
+            }
+        }
+    });
+
+    // Gentle reveal-on-scroll
+    const revealSelectors = [
+        '.about-text', '.about-image', '.topics h2', '.topics-intro', '.topic-item',
+        '.quotes h2', '.quote-card', '.section-quotes h3', '.beloved-intro h2',
+        '.beloved-copy p', '.beloved-topics-card', '.beloved-intro > .container > p',
+        '.video-card'
+    ];
+    const revealEls = document.querySelectorAll(revealSelectors.join(','));
+
+    if ('IntersectionObserver' in window && !prefersReducedMotion) {
+        const groups = new Map();
+        revealEls.forEach(el => {
+            el.classList.add('reveal');
+            const parent = el.parentElement;
+            const n = groups.get(parent) || 0;
+            el.style.setProperty('--reveal-delay', Math.min(n * 0.08, 0.4) + 's');
+            groups.set(parent, n + 1);
+        });
+
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+        revealEls.forEach(el => observer.observe(el));
+    }
 });
