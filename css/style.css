@@ -637,13 +637,6 @@ a {
     line-height: 1.2;
     color: var(--ink);
     text-align: center;
-    transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease), background 0.4s var(--ease);
-}
-
-.topic-item:hover {
-    transform: translateY(-4px);
-    background: var(--white);
-    box-shadow: var(--shadow);
 }
 
 /* ==========================================================================
@@ -946,31 +939,22 @@ a {
 
 .beloved-topics-list {
     list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.65rem;
-    max-width: none;
-    margin: 0;
+    max-width: 420px;
+    margin: 0 auto;
     padding: 0;
-    line-height: 1.4;
+    line-height: 1.35;
 }
 
 .beloved-topics-list li {
-    padding: 0.7rem 1.25rem;
-    border-radius: 999px;
-    background: var(--sky-soft);
-    border: 1px solid rgba(79, 156, 200, 0.18);
+    padding: 0.8rem 0;
     font-family: var(--serif);
-    font-size: 1.2rem;
+    font-size: 1.35rem;
     font-weight: 600;
     color: var(--ink);
-    transition: transform 0.35s var(--ease), background 0.35s var(--ease);
 }
 
-.beloved-topics-list li:hover {
-    transform: translateY(-2px);
-    background: var(--sky);
+.beloved-topics-list li + li {
+    border-top: 1px solid var(--line);
 }
 
 /* BeLoved page: alternate the two retreat sections */
@@ -1585,8 +1569,7 @@ a {
     }
 
     .beloved-topics-list li {
-        font-size: 1.1rem;
-        padding: 0.6rem 1rem;
+        font-size: 1.25rem;
     }
 
     .video-info {
