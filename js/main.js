@@ -3,23 +3,85 @@ document.addEventListener('DOMContentLoaded', function() {
     const hamburger = document.querySelector('.hamburger');
     const navMenu = document.querySelector('.nav-menu');
     
-    if (hamburger) {
-        hamburger.addEventListener('click', function() {
-            const open = navMenu.classList.toggle('active');
+    const navbarEl = document.querySelector('.navbar');
+
+    if (hamburger && navMenu && navbarEl) {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'nav-backdrop';
+        navbarEl.appendChild(backdrop);
+
+        const isMobile = () => window.getComputedStyle(hamburger).display !== 'none';
+        const isOpen = () => navMenu.classList.contains('active');
+
+        const setMenu = open => {
+            navMenu.classList.toggle('active', open);
             hamburger.classList.toggle('active', open);
             hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        });
-    }
+            document.documentElement.classList.toggle('menu-open', open);
+        };
 
-    // Close mobile menu when clicking on a link
-    document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-            if (!hamburger || !navMenu) return;
-            hamburger.classList.remove('active');
-            hamburger.setAttribute('aria-expanded', 'false');
-            navMenu.classList.remove('active');
+        hamburger.addEventListener('click', () => setMenu(!isOpen()));
+        backdrop.addEventListener('click', () => setMenu(false));
+        navMenu.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => setMenu(false));
         });
-    });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && isOpen()) setMenu(false);
+        });
+        window.addEventListener('resize', () => {
+            if (isOpen() && !isMobile()) setMenu(false);
+        });
+
+        // Swipe in from the right edge to open, swipe right to close
+        const EDGE = 60;
+        let swipe = null;
+
+        const endSwipe = commit => {
+            if (!swipe) return;
+            const { active, open, dx, time } = swipe;
+            const width = navMenu.offsetWidth;
+            swipe = null;
+            if (!active) return;
+            navbarEl.classList.remove('menu-dragging');
+            navMenu.style.transform = '';
+            backdrop.style.opacity = '';
+            const travel = open ? dx : -dx;
+            const flick = travel > 30 && performance.now() - time < 250;
+            if (commit && (flick || travel > width * 0.35)) setMenu(!open);
+        };
+
+        document.addEventListener('touchstart', e => {
+            if (e.touches.length > 1) { endSwipe(false); return; }
+            if (!isMobile()) return;
+            const t = e.touches[0];
+            const open = isOpen();
+            if (!open && (t.clientX < window.innerWidth - EDGE || e.target.closest('.about-gallery'))) return;
+            swipe = { x: t.clientX, y: t.clientY, dx: 0, time: performance.now(), open, active: false };
+        }, { passive: true });
+
+        document.addEventListener('touchmove', e => {
+            if (!swipe) return;
+            const t = e.touches[0];
+            const dx = t.clientX - swipe.x;
+            const dy = t.clientY - swipe.y;
+            if (!swipe.active) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                const rightWay = swipe.open ? dx > 0 : dx < 0;
+                if (!rightWay || Math.abs(dx) <= Math.abs(dy)) { swipe = null; return; }
+                swipe.active = true;
+                navbarEl.classList.add('menu-dragging');
+            }
+            if (e.cancelable) e.preventDefault();
+            swipe.dx = dx;
+            const width = navMenu.offsetWidth;
+            const offset = Math.min(width, Math.max(0, swipe.open ? dx : width + dx));
+            navMenu.style.transform = 'translateX(' + offset + 'px)';
+            backdrop.style.opacity = 1 - offset / width;
+        }, { passive: false });
+
+        document.addEventListener('touchend', () => endSwipe(true));
+        document.addEventListener('touchcancel', () => endSwipe(false));
+    }
 
     // Video Filtering
     const filterButtons = document.querySelectorAll('.filter-btn');
@@ -336,15 +398,4 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-
-    // Close mobile menu with Escape
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && navMenu && navMenu.classList.contains('active')) {
-            navMenu.classList.remove('active');
-            if (hamburger) {
-                hamburger.classList.remove('active');
-                hamburger.setAttribute('aria-expanded', 'false');
-            }
-        }
-    });
 });
