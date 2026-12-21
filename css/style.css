@@ -513,6 +513,7 @@ a {
     inset: 0;
     opacity: 0;
     transition: opacity 1.2s var(--ease);
+    will-change: transform, opacity;
 }
 
 .gallery-slide.is-active {
@@ -533,6 +534,10 @@ a {
 
 .is-dragging .gallery-slide {
     opacity: 1;
+    transition: none;
+}
+
+.no-fade .gallery-slide {
     transition: none;
 }
 
