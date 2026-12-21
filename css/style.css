@@ -1351,10 +1351,12 @@ a {
 
     /* Hero: photo on top, text below it */
     .hero {
-        --photo-h: clamp(330px, 56vw, 460px);
+        /* Sized so the button is visible on first load */
+        --photo-h: clamp(170px, calc(100vh - 410px), 460px);
+        --photo-h: clamp(170px, calc(100svh - 410px), 460px);
         display: block;
         min-height: 0;
-        padding: calc(var(--nav-h) + var(--photo-h) + 4px) 0 56px;
+        padding: calc(var(--nav-h) + var(--photo-h)) 0 48px;
         text-align: center;
     }
 
@@ -1378,8 +1380,29 @@ a {
     }
 
     .hero-content img {
-        max-width: 330px;
-        margin: 0 auto 1.1rem;
+        max-width: 280px;
+        margin: 0 auto 0.75rem;
+    }
+
+    .hero-tagline {
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+    }
+
+    .hero .hero-quote {
+        font-size: 1.4rem;
+        line-height: 1.25;
+        margin-top: 0.9rem;
+    }
+
+    .hero .hero-quote__author {
+        margin-top: 0.5rem;
+        font-size: 0.72rem;
+    }
+
+    .hero .hero-book-btn {
+        margin-top: 1.25rem;
+        padding: 0.9rem 2rem;
     }
 
     .hamburger {
