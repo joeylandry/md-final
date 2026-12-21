@@ -543,6 +543,27 @@ a {
     opacity: 1;
 }
 
+/* Swiping: vertical movement still scrolls the page */
+.about-gallery.is-swipeable {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.about-gallery.is-dragging {
+    cursor: grabbing;
+}
+
+.is-dragging .gallery-slide {
+    opacity: 1;
+    transition: none;
+}
+
+.is-dragging.is-settling .gallery-slide {
+    transition: transform 0.3s var(--ease);
+}
+
 .gallery-slide__bg {
     position: absolute;
     inset: -30px;

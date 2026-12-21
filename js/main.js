@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const alt = baseImg.alt;
         const cssUrl = src => 'url("' + encodeURI(src).replace(/"/g, '%22') + '")';
 
-        // Build two stacked slides (blurred backdrop + full photo) and crossfade between them
+        // Build two stacked slides (blurred backdrop + full photo) to crossfade or swipe between
         const makeSlide = () => {
             const slide = document.createElement('div');
             slide.className = 'gallery-slide';
@@ -190,50 +190,133 @@ document.addEventListener('DOMContentLoaded', function() {
             const img = document.createElement('img');
             img.alt = alt;
             img.decoding = 'async';
+            img.draggable = false;
             slide.append(bg, img);
             gallery.appendChild(slide);
             return { slide, bg, img };
         };
 
         const slides = [makeSlide(), makeSlide()];
+        const wrap = i => (i + sources.length) % sources.length;
+        const preload = src => { const i = new Image(); i.src = src; };
         let current = 0;
         let index = 0;
+        let changeId = 0; // bumped to cancel an automatic change that is still loading
 
-        const show = (slideObj, src, done) => {
-            const { slide, bg, img } = slideObj;
+        // Put a photo on a slide; calls done once it can be shown
+        const load = (slideObj, src, done) => {
+            const { bg, img } = slideObj;
             const onReady = () => {
+                img.onload = img.onerror = null;
                 img.classList.toggle('is-portrait', img.naturalHeight > img.naturalWidth * 1.15);
-                bg.style.backgroundImage = cssUrl(src);
-                slide.classList.add('is-active');
                 if (done) done();
             };
             img.onload = onReady;
-            img.onerror = () => { if (done) done(); };
-            img.src = src;
-            if (img.complete && img.naturalWidth) {
-                img.onload = null;
-                onReady();
+            img.onerror = onReady;
+            if (slideObj.src !== src) {
+                slideObj.src = src;
+                bg.style.backgroundImage = cssUrl(src);
+                img.src = src;
             }
+            if (img.complete && img.naturalWidth) onReady();
         };
 
-        show(slides[0], sources[0], () => baseImg.remove());
+        const makeCurrent = newIndex => {
+            slides[1 - current].slide.classList.add('is-active');
+            slides[current].slide.classList.remove('is-active');
+            current = 1 - current;
+            index = newIndex;
+            preload(sources[wrap(index + 1)]);
+            preload(sources[wrap(index - 1)]);
+        };
+
+        load(slides[0], sources[0], () => {
+            slides[0].slide.classList.add('is-active');
+            baseImg.remove();
+        });
 
         if (sources.length < 2) return;
 
-        // Preload helper
-        const preload = src => { const i = new Image(); i.src = src; };
         preload(sources[1]);
+        preload(sources[wrap(-1)]);
 
-        setInterval(() => {
-            index = (index + 1) % sources.length;
-            const next = slides[1 - current];
-            const prev = slides[current];
-            show(next, sources[index], () => {
-                prev.slide.classList.remove('is-active');
-            });
-            current = 1 - current;
-            preload(sources[(index + 1) % sources.length]);
-        }, prefersReducedMotion ? 8000 : 5000);
+        // Automatic crossfade, restarted after every swipe
+        let timer;
+        const stopTimer = () => clearInterval(timer);
+        const startTimer = () => {
+            stopTimer();
+            timer = setInterval(() => {
+                const id = ++changeId;
+                const target = wrap(index + 1);
+                load(slides[1 - current], sources[target], () => {
+                    if (id === changeId) makeCurrent(target);
+                });
+            }, prefersReducedMotion ? 8000 : 5000);
+        };
+        startTimer();
+
+        // Swipe (touch) or drag (mouse) between photos
+        let drag = null;
+        let settling = false;
+
+        const place = (dx, dir) => {
+            slides[current].slide.style.transform = 'translateX(' + dx + 'px)';
+            slides[1 - current].slide.style.transform =
+                'translateX(' + (dx + dir * gallery.clientWidth) + 'px)';
+        };
+
+        gallery.classList.add('is-swipeable');
+
+        gallery.addEventListener('pointerdown', e => {
+            if (drag || settling || !e.isPrimary || e.button !== 0) return;
+            drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, dx: 0, dir: 0 };
+        });
+
+        gallery.addEventListener('pointermove', e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag.dx = e.clientX - drag.x;
+            if (!drag.dir) {
+                const dy = Math.abs(e.clientY - drag.y);
+                if (Math.abs(drag.dx) < 8 || Math.abs(drag.dx) < dy) return;
+                changeId++;
+                stopTimer();
+                gallery.setPointerCapture(e.pointerId);
+                gallery.classList.add('is-dragging');
+            }
+            const dir = drag.dx < 0 ? 1 : -1;
+            if (dir !== drag.dir) {
+                drag.dir = dir;
+                load(slides[1 - current], sources[wrap(index + dir)]);
+            }
+            place(drag.dx, dir);
+        });
+
+        const endDrag = e => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const { dx, dir, time } = drag;
+            drag = null;
+            if (!dir) return;
+
+            const width = gallery.clientWidth;
+            const flick = Math.abs(dx) > 24 && e.timeStamp - time < 250;
+            const commit = e.type === 'pointerup' && (flick || Math.abs(dx) > width * 0.2);
+
+            settling = true;
+            gallery.classList.add('is-settling');
+            place(commit ? -dir * width : 0, dir);
+
+            setTimeout(() => {
+                gallery.classList.remove('is-settling');
+                if (commit) makeCurrent(wrap(index + dir));
+                slides.forEach(s => { s.slide.style.transform = ''; });
+                void gallery.offsetWidth; // apply without animating
+                gallery.classList.remove('is-dragging');
+                settling = false;
+                startTimer();
+            }, prefersReducedMotion ? 0 : 300);
+        };
+        gallery.addEventListener('pointerup', endDrag);
+        gallery.addEventListener('pointercancel', endDrag);
     });
 
     // Highlight the current page in the navigation
