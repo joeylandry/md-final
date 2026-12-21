@@ -298,55 +298,50 @@ a {
 /* ==========================================================================
    Hero (home)
    ========================================================================== */
+/* Same treatment as the inner page headers, framed so the speaker stays
+   clear of the text: left of it on wide screens, above it on small ones */
 .hero {
-    --photo: url("../images/main_background.jpeg");
     position: relative;
-    min-height: min(100vh, 760px);
-    min-height: min(100svh, 760px);
+    min-height: 600px;
     display: flex;
     align-items: center;
-    padding: calc(var(--nav-h) + 48px) 0 72px;
+    justify-content: center;
+    padding: calc(var(--nav-h) + 40px) 0 72px;
+    text-align: center;
     color: var(--ink);
-    background: var(--ivory);
+    background:
+        radial-gradient(ellipse 42% 62% at 52% 52%, rgba(251, 249, 244, 0.95), rgba(251, 249, 244, 0.72) 60%, rgba(251, 249, 244, 0.22) 100%),
+        url("../images/main_background.jpeg") 100% 16% / 130% auto no-repeat,
+        var(--ivory);
     overflow: hidden;
 }
 
-/* Photo sits beside the text and melts into the page color */
-.hero::before {
+.hero::after {
     content: "";
     position: absolute;
-    top: 0;
+    left: 0;
     right: 0;
     bottom: 0;
-    left: calc(50% - 40px);
-    background: var(--photo) 18% 30% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%);
-    mask-image: linear-gradient(90deg, transparent, #000 26%);
+    height: 100px;
+    background: linear-gradient(180deg, rgba(251, 249, 244, 0), var(--ivory));
+    pointer-events: none;
 }
 
 .hero-content {
     position: relative;
+    z-index: 1;
     width: 100%;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 28px;
+    padding: 0 20px;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-}
-
-.hero-content > * {
-    max-width: min(480px, calc(50% - 20px));
-}
-
-.hero-content > a:first-child {
-    display: block;
+    align-items: center;
 }
 
 .hero-content img {
     width: 100%;
+    max-width: min(460px, 48vw);
     height: auto;
-    margin: 0 0 1.5rem;
+    margin: 0 auto 1.25rem;
 }
 
 .hero-tagline {
@@ -381,6 +376,10 @@ a {
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--ink-soft);
+}
+
+.hero .hero-quote {
+    max-width: 400px;
 }
 
 .hero .hero-book-btn {
@@ -1354,34 +1353,17 @@ a {
         display: flex;
     }
 
-    /* Hero: photo on top, text below it */
     .hero {
-        /* Sized so the button is visible on first load */
-        --photo-h: clamp(170px, calc(100vh - 410px), 460px);
-        --photo-h: clamp(170px, calc(100svh - 410px), 460px);
-        display: block;
-        min-height: 0;
-        padding: calc(var(--nav-h) + var(--photo-h)) 0 48px;
-        text-align: center;
-    }
-
-    .hero::before {
-        top: var(--nav-h);
-        bottom: auto;
-        left: 0;
-        height: var(--photo-h);
-        background-position: 0 25%;
-        -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
-        mask-image: linear-gradient(180deg, #000 68%, transparent);
-    }
-
-    .hero-content {
-        padding: 0 20px;
-        align-items: center;
-    }
-
-    .hero-content > * {
-        max-width: 480px;
+        --hero-h: clamp(540px, 100vh, 740px);
+        --hero-h: clamp(540px, 100svh, 740px);
+        min-height: var(--hero-h);
+        align-items: flex-end;
+        padding: calc(var(--nav-h) + 130px) 0 36px;
+        /* 0.54 = the speaker's position across the photo, as a share of its height */
+        background:
+            linear-gradient(180deg, rgba(251, 249, 244, 0.1) 26%, rgba(251, 249, 244, 0.8) 44%, rgba(251, 249, 244, 0.92) 70%),
+            url("../images/main_background.jpeg") min(0px, calc(50vw - 0.54 * var(--hero-h))) 0 / auto var(--hero-h) no-repeat,
+            var(--ivory);
     }
 
     .hero-content img {
