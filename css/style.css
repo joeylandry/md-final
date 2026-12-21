@@ -1134,8 +1134,8 @@ a {
     gap: 0.6rem;
     padding: 0.85rem 1.5rem;
     border-radius: 999px;
-    background: var(--white);
-    border: 1px solid var(--line);
+    background: var(--sky);
+    border: 1px solid transparent;
     color: var(--ink);
     font-weight: 500;
     text-decoration: none;
@@ -1153,8 +1153,7 @@ a {
 }
 
 .contact-email a:hover {
-    background: var(--sky-soft);
-    border-color: rgba(79, 156, 200, 0.35);
+    background: #9cdcfa;
     transform: translateY(-2px);
     box-shadow: var(--shadow);
 }
