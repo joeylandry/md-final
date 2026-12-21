@@ -947,6 +947,7 @@ a {
 
 .beloved-topics-list li {
     padding: 0.8rem 0;
+    text-wrap: balance;
     font-family: var(--serif);
     font-size: 1.35rem;
     font-weight: 600;
